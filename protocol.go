@@ -57,6 +57,28 @@ type Configuration struct {
 	DataClasses []string             `json:"data_classes,omitempty"`
 	URN         string               `json:"urn"`
 	URNID       uuid.UUID            `json:"urnid"`
+
+	Factory Factory `json:"factory:omitempty"`
+}
+
+type FactoryType string
+
+const (
+	FactoryDefault FactoryType = ""
+	FactoryLocal   FactoryType = "local"
+	FactoryRemote  FactoryType = "remote"
+)
+
+type Factory struct {
+	Type   FactoryType `json:"type,omitempty"`
+	Remote struct {
+		Endpoints []RemoteEndpoint `json:"endpoints,omitempty"`
+	} `json:"remote,omitzero"`
+}
+
+type RemoteEndpoint struct {
+	Fingerprint string `json:"fingerprint"`
+	Address     string `json:"address"`
 }
 
 type Integration struct {
