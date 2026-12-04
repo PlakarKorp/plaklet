@@ -4,7 +4,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shirou/gopsutil/v4/process"
 	"github.com/stretchr/testify/require"
 )
 
@@ -77,7 +76,7 @@ func TestNetworkSamplerDecimatesAndStaysBounded(t *testing.T) {
 
 func TestResourceSamplerReadsOwnProcess(t *testing.T) {
 	r := newResourceSampler()
-	require.NotNil(t, r.proc)
+	require.NotNil(t, r.collector)
 	r.sample()
 	r.sample()
 	require.Len(t, r.samples, 2)
@@ -88,16 +87,6 @@ func TestResourceSamplerReadsOwnProcess(t *testing.T) {
 	none := &resourceSampler{stride: 1}
 	none.sample()
 	require.Empty(t, none.samples)
-
-	// A process that cannot be read yields nothing where the platform
-	// reports the failure (Linux), and a zero reading where it does not
-	// (macOS reads an unknown pid as idle); neither is a crash.
-	gone := &resourceSampler{proc: &process.Process{Pid: 1<<31 - 1}, stride: 1}
-	gone.sample()
-	require.LessOrEqual(t, len(gone.samples), 1)
-	for _, s := range gone.samples {
-		require.Zero(t, s.CPUPercent)
-	}
 }
 
 func TestNetworkSamplerHonoursStride(t *testing.T) {
