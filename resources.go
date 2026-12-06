@@ -1,11 +1,11 @@
 package plaklet
 
 import (
-	"os"
+	"context"
 	"runtime"
 	"time"
 
-	"github.com/shirou/gopsutil/v4/process"
+	"github.com/PlakarKorp/go-sysinfo"
 )
 
 // resourceSampler tracks this plaklet process's own CPU and memory over time.
@@ -16,37 +16,40 @@ import (
 // buffer spans the whole run at ~a few KB regardless of duration. Samples carry
 // absolute timestamps since spacing becomes non-uniform.
 type resourceSampler struct {
-	proc    *process.Process
-	samples []ResourceSample
-	stride  int
-	tick    int
+	collector *sysinfo.Collector
+	samples   []ResourceSample
+	stride    int
+	tick      int
 }
 
 func newResourceSampler() *resourceSampler {
 	// NewProcess only fails for a missing pid, impossible for our own; fall back
 	// to nil so sampling becomes a no-op rather than a hard failure.
-	proc, _ := process.NewProcess(int32(os.Getpid()))
-	return &resourceSampler{proc: proc, stride: 1}
+
+	collector := sysinfo.NewCollector(
+		sysinfo.WithSections(sysinfo.SectionProcess),
+	)
+
+	return &resourceSampler{collector: collector, stride: 1}
 }
 
 func (r *resourceSampler) sample() {
-	if r.proc == nil {
+	if r.collector == nil {
 		return
 	}
-	// Percent(0) reports usage since the previous call; read every tick (not
-	// just on store) so CPU% stays accurate regardless of stride.
-	cpu, err := r.proc.Percent(0)
+
+	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	info, err := r.collector.Collect(ctx)
 	if err != nil {
 		return
 	}
-	var rss uint64
-	if mem, err := r.proc.MemoryInfo(); err == nil && mem != nil {
-		rss = mem.RSS
-	}
+
 	r.record(ResourceSample{
 		At:          time.Now().UnixMilli(),
-		CPUPercent:  cpu,
-		MemoryBytes: rss,
+		CPUPercent:  info.Process.CPUPercent,
+		MemoryBytes: info.Process.RSS,
 	})
 }
 
