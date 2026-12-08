@@ -301,7 +301,7 @@ func (cmd *Cached) rebuildJob(ctx *kcontext.KContext, jobChan chan jobReq, req *
 	key, err := checkPassphrase(req.Secret, serializedConfig)
 	if err != nil {
 		_ = store.Close(ctx)
-		return fmt.Errorf("incorrect passphrase %s: %w", string(req.Secret), err)
+		return fmt.Errorf("incorrect passphrase: %w", err)
 	}
 
 	repo, err := repository.NewRepository(ctx, key, store, serializedConfig, &repository.RepositoryOpts{RWStateCache: true})
