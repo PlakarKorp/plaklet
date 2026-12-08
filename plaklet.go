@@ -49,6 +49,14 @@ func indexedList(cfg map[string]string, key string) []string {
 	}
 }
 
+// Specific args that are part of the exec payload
+const (
+	ArgCertificate = "certificate"
+	ArgPrivateKey  = "privkey"
+)
+
+var Args map[string]string
+
 // Main runs the plaklet executor with the given argument list (excluding the
 // program name) and returns a process exit code. It is the single entry point
 // for both the standalone binary and an embedding driver like plakar-edge.
@@ -135,6 +143,8 @@ func Main(args []string) int {
 		fmt.Fprintf(os.Stderr, "plaklet: decode payload: %s\n", err)
 		return 1
 	}
+
+	Args = input.Args
 
 	// The event listener drains kloset's event bus (also required to keep the
 	// importer from blocking on a full channel) and folds events into a live
