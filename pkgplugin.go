@@ -2,6 +2,8 @@ package plaklet
 
 import (
 	"context"
+	"crypto/tls"
+	"errors"
 	"fmt"
 
 	"github.com/PlakarKorp/integration-sdk"
@@ -65,9 +67,40 @@ func pluginFor(conf *Configuration, connType integration.ConnectorType) (*plugin
 }
 
 func factoryFor(conf *Configuration, connType integration.ConnectorType) (connector.Factory, error) {
-	p, err := pluginFor(conf, connType)
-	if err != nil {
-		return nil, err
+	switch conf.Factory.Type {
+	case FactoryDefault, FactoryLocal:
+		p, err := pluginFor(conf, connType)
+		if err != nil {
+			return nil, err
+		}
+		return connector.ForPlugin(p), nil
+	case FactoryRemote:
+		// Take the first address for now.
+		if len(conf.Factory.Remote.Endpoints) == 0 {
+			return nil, errors.New("no endpoint for remote factory")
+		}
+
+		proto := protocolOf(conf)
+		addr := conf.Factory.Remote.Endpoints[0]
+
+		crt, err := ParseCertificate(Args[ArgCertificate], Args[ArgPrivateKey])
+		if err != nil {
+			return nil, fmt.Errorf("failed to read certificate: %w", err)
+		}
+
+		return connector.Remote(
+			addr.Address,
+			&tls.Config{
+				Certificates:       []tls.Certificate{*crt},
+				InsecureSkipVerify: true,
+			},
+			connector.SpawnRequest{
+				Integration: conf.Integration.Name,
+				Version:     conf.Integration.Version,
+				Connector:   connType,
+				Protocol:    proto,
+			}), nil
+	default:
+		return nil, fmt.Errorf("unknown factory %q", conf.Factory.Type)
 	}
-	return connector.ForPlugin(p), nil
 }
