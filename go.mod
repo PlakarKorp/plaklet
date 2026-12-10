@@ -6,7 +6,7 @@ require (
 	github.com/PlakarKorp/go-sysinfo v1.0.0
 	github.com/PlakarKorp/integration-sdk v1.1.5
 	github.com/PlakarKorp/integrations/fs v1.1.12
-	github.com/PlakarKorp/kloset v1.1.16-rc.4
+	github.com/PlakarKorp/kloset v1.1.16-rc.5
 	github.com/PlakarKorp/pkg v1.1.12
 	github.com/dustin/go-humanize v1.1.0
 	github.com/google/uuid v1.6.0
