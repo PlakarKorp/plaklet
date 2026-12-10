@@ -165,7 +165,7 @@ func backup(ctx *kcontext.KContext, input *ExecPayload) (*Report, error) {
 		URN:   input.Source.URN,
 		URNID: input.Source.URNID.String(),
 	}
-	br.Errors = int(src.Summary.Directory.Errors + src.Summary.Below.Errors)
+	br.Errors = src.Summary.Directory.Errors + src.Summary.Below.Errors
 
 	return &Report{Type: input.Op, Backup: &br}, nil
 }
