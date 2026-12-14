@@ -38,8 +38,8 @@ import (
 	klogging "github.com/PlakarKorp/kloset/logging"
 	"github.com/PlakarKorp/kloset/repository"
 	"github.com/PlakarKorp/pkg"
-	"github.com/PlakarKorp/plaklet/plugin"
 	"github.com/PlakarKorp/plaklet/connector"
+	"github.com/PlakarKorp/plaklet/plugin"
 	"github.com/google/uuid"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -202,31 +202,29 @@ func (cmd *Cached) handleCachedClient(ctx *kcontext.KContext, conn net.Conn) {
 	var jq chan jobReq
 	var ok bool
 	var err error
+
+	j := jobReq{
+		stateID: pkt.StateID,
+	}
+	if !pkt.FireAndForget {
+		j.ch = make(chan error, 1)
+	}
+
 	cmd.jobMtx.Lock()
 	if jq, ok = cmd.jobQueue[pkt.RepoID]; !ok {
 		jq = make(chan jobReq, 1024)
 		err = cmd.rebuildJob(ctx, jq, pkt)
-
 		if err == nil {
 			cmd.jobQueue[pkt.RepoID] = jq
 		}
 	}
+	if err == nil {
+		jq <- j
+	}
 	cmd.jobMtx.Unlock()
 
-	if err == nil {
-		j := jobReq{
-			stateID: pkt.StateID,
-		}
-
-		if !pkt.FireAndForget {
-			j.ch = make(chan error, 1)
-		}
-
-		jq <- j
-
-		if !pkt.FireAndForget {
-			err = <-j.ch
-		}
+	if err == nil && j.ch != nil {
+		err = <-j.ch
 	}
 
 	errStr := ""
@@ -331,8 +329,8 @@ func (cmd *Cached) rebuildJob(ctx *kcontext.KContext, jobChan chan jobReq, req *
 			log.Printf("%s: tearing down job queue: %s", repoID, reason)
 			cmd.jobMtx.Lock()
 			delete(cmd.jobQueue, repoID)
-			cmd.jobMtx.Unlock()
 			close(jobChan)
+			cmd.jobMtx.Unlock()
 			for job := range jobChan {
 				if job.ch != nil {
 					job.ch <- fmt.Errorf("cached: job queue torn down: %s", reason)
