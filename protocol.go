@@ -14,6 +14,7 @@ import (
 
 // ExecPayload is the single JSON object plaklet reads from stdin.
 type ExecPayload struct {
+	Args       map[string]string `json:"args"`
 	Op         string            `json:"op"`
 	TaskConfig map[string]string `json:"task_config"`
 	Source     *Configuration    `json:"source"`
