@@ -59,7 +59,7 @@ type Configuration struct {
 	URN         string               `json:"urn"`
 	URNID       uuid.UUID            `json:"urnid"`
 
-	Factory Factory `json:"factory:omitempty"`
+	Factory Factory `json:"factory,omitzero"`
 }
 
 type FactoryType string
