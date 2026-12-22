@@ -62,7 +62,12 @@ func mkimporter(ctx *kcontext.KContext, conf *Configuration, ignores []string) (
 		return nil, err
 	}
 
-	return f.NewImporter(ctx, protocolOf(conf), conf.params(), opts)
+	params, err := ResolveConfig(ctx, conf)
+	if err != nil {
+		return nil, err
+	}
+
+	return f.NewImporter(ctx, protocolOf(conf), params, opts)
 }
 
 // mkexporter builds a destination exporter, preferring a loaded plugin and
@@ -79,19 +84,27 @@ func mkexporter(ctx *kcontext.KContext, conf *Configuration) (exporter.Exporter,
 		return nil, err
 	}
 
-	return f.NewExporter(ctx, protocolOf(conf), conf.params(), opts)
+	params, err := ResolveConfig(ctx, conf)
+	if err != nil {
+		return nil, err
+	}
+
+	return f.NewExporter(ctx, protocolOf(conf), params, opts)
 }
 
 // mkstorage opens the store described by a resolved connector config and returns
 // it along with its passphrase (popped out of the params) and the remaining
 // store params.
 func mkstorage(ctx *kcontext.KContext, conf *Configuration) (storage.Store, string, map[string]string, error) {
-	params := conf.params()
+	params, err := ResolveConfig(ctx, conf)
+	if err != nil {
+		return nil, "", nil, err
+	}
+
 	passphrase := params["passphrase"]
 	delete(params, "passphrase")
 
 	var store storage.Store
-	var err error
 	if conf.Integration.Name == "fs" {
 		store, err = fsStorage.NewStore(ctx, "fs", params)
 	} else {
