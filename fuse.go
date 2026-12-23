@@ -1,5 +1,4 @@
-//go:build linux || darwin
-// +build linux darwin
+//go:build with_mount && (linux || darwin)
 
 package plaklet
 
