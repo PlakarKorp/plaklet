@@ -3,7 +3,6 @@ package plaklet
 import (
 	"context"
 	"errors"
-	"log"
 	"slices"
 
 	"github.com/PlakarKorp/integration-sdk"
@@ -52,8 +51,6 @@ func resolveConfigField(ctx context.Context, field ConfigurationField, cache map
 	if found {
 		return cached.Resolve(ctx, field.Val)
 	}
-
-	log.Printf("resolving %s=%s from provider %s %s@%s", field.Key, field.Val, field.Provider.Id, field.Provider.Integration.Name, field.Provider.Integration.Version)
 
 	if slices.Contains(usedProviders, field.Provider.Id) {
 		return "", ErrCircularSecretManagerDependency
