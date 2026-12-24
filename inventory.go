@@ -15,7 +15,13 @@ func mkinventory(ctx *kcontext.KContext, conf *Configuration) (integration.Inven
 	if err != nil {
 		return nil, err
 	}
-	return f.NewInventory(ctx, conf.params())
+
+	params, err := ResolveConfig(ctx, conf)
+	if err != nil {
+		return nil, err
+	}
+
+	return f.NewInventory(ctx, params)
 }
 
 // listInventory runs the inventory plugin the source names and streams every
