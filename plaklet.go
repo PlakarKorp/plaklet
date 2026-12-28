@@ -146,6 +146,15 @@ func Main(args []string) int {
 
 	Args = input.Args
 
+	if input.Op == "mount" {
+		// Special case
+		if err := mount(ctx, &input, send); err != nil {
+			fmt.Fprintf(os.Stderr, "plaklet: failed to run mount: %v\n", err)
+			return 1
+		}
+		return 0
+	}
+
 	// The event listener drains kloset's event bus (also required to keep the
 	// importer from blocking on a full channel) and folds events into a live
 	// State.
