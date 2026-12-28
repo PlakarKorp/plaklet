@@ -159,3 +159,48 @@ func TestEnsureCloseLogsFailure(t *testing.T) {
 	require.Equal(t, ReplyWarning, (*replies)[0].Type)
 	require.Contains(t, (*replies)[0].Message, "close failed")
 }
+
+func encryptedConfig(t *testing.T, passphrase string) *storage.Configuration {
+	t.Helper()
+	config := storage.NewConfiguration()
+	key, err := encryption.DeriveKey(config.Encryption.KDFParams, []byte(passphrase))
+	if err != nil {
+		t.Fatalf("derive key: %v", err)
+	}
+	config.Encryption.Canary, err = encryption.DeriveCanary(config.Encryption, key)
+	if err != nil {
+		t.Fatalf("derive canary: %v", err)
+	}
+	return config
+}
+
+func TestRepositoryKey(t *testing.T) {
+	plaintext := storage.NewConfiguration()
+	plaintext.Encryption = nil
+	encrypted := encryptedConfig(t, "secret")
+
+	tests := []struct {
+		name       string
+		config     *storage.Configuration
+		passphrase string
+		wantKey    bool
+		wantErr    error
+	}{
+		{name: "unencrypted, no passphrase", config: plaintext},
+		{name: "unencrypted, passphrase ignored", config: plaintext, passphrase: "secret"},
+		{name: "encrypted, right passphrase", config: encrypted, passphrase: "secret", wantKey: true},
+		{name: "encrypted, wrong passphrase", config: encrypted, passphrase: "nope", wantErr: ErrWrongPassphrase},
+		{name: "encrypted, no passphrase", config: encrypted},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			key, err := RepositoryKey(tt.config, tt.passphrase)
+			if !errors.Is(err, tt.wantErr) {
+				t.Fatalf("err = %v, want %v", err, tt.wantErr)
+			}
+			if (key != nil) != tt.wantKey {
+				t.Fatalf("key = %x, want key: %v", key, tt.wantKey)
+			}
+		})
+	}
+}

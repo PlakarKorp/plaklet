@@ -2,7 +2,7 @@ package plaklet
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"runtime"
 	"strings"
 	"time"
@@ -26,6 +26,28 @@ const closeDelay time.Duration = time.Minute
 
 type Closer interface {
 	Close(context.Context) error
+}
+
+// ErrWrongPassphrase is returned when a passphrase does not open an encrypted
+// kloset.
+var ErrWrongPassphrase = errors.New("wrong passphrase")
+
+// RepositoryKey returns the key that opens a kloset with the given
+// configuration. It is nil for an unencrypted kloset, whatever the passphrase:
+// a store connector always carries one, as the field is mandatory.
+func RepositoryKey(config *storage.Configuration, passphrase string) ([]byte, error) {
+	if config.Encryption == nil || passphrase == "" {
+		return nil, nil
+	}
+
+	key, err := encryption.DeriveKey(config.Encryption.KDFParams, []byte(passphrase))
+	if err != nil {
+		return nil, err
+	}
+	if !encryption.VerifyCanary(config.Encryption, key) {
+		return nil, ErrWrongPassphrase
+	}
+	return key, nil
 }
 
 // protocolOf extracts the protocol (scheme) from a configuration's location
@@ -134,15 +156,9 @@ func openrepo(ctx *kcontext.KContext, target *Configuration, store integration.S
 		return nil, err
 	}
 
-	var key []byte
-	if passphrase != "" {
-		key, err = encryption.DeriveKey(repoConfig.Encryption.KDFParams, []byte(passphrase))
-		if err != nil {
-			return nil, err
-		}
-		if !encryption.VerifyCanary(repoConfig.Encryption, key) {
-			return nil, fmt.Errorf("failed to verify canary; wrong passphrase?")
-		}
+	key, err := RepositoryKey(repoConfig, passphrase)
+	if err != nil {
+		return nil, err
 	}
 
 	repo, err := repository.NewRepository(ctx, key, store, serializedConfig, nil)
