@@ -54,7 +54,12 @@ func restore(ctx *kcontext.KContext, input *ExecPayload) (*Report, error) {
 
 	opts := &snapshot.ExportOptions{}
 
-	snap, pathname, relative, err := locate.OpenSnapshotByPathRelative(repo, fmt.Sprintf("%x:", snapshotIDs[0]))
+	target := fmt.Sprintf("%x:", snapshotIDs[0])
+	if restorePath := input.TaskConfig["path"]; restorePath != "" {
+		target += path.Clean(restorePath)
+	}
+
+	snap, pathname, relative, err := locate.OpenSnapshotByPathRelative(repo, target)
 	if err != nil {
 		return nil, err
 	}
